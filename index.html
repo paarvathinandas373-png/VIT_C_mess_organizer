@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MessMate — Hostel Mess Live Seat Tracker</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand-block">
+        <div class="brand-logo" aria-hidden="true">🍽️</div>
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <h1>MessMate</h1>
+            <span id="mealSessionBadge" class="live-badge">
+              <span class="pulse-dot" aria-hidden="true"></span>
+              LIVE
+            </span>
+          </div>
+          <p class="brand-subtitle">Hostel Mess Live Seat Tracker</p>
+        </div>
+        <label class="meal-select-wrap" for="mealSessionSelect">
+          <span class="sr-only">Active Meal Session</span>
+          <select id="mealSessionSelect" class="meal-select">
+            <option value="breakfast">Breakfast (7:30–9:30 AM)</option>
+            <option value="lunch" selected>Lunch (12:30–2:30 PM)</option>
+            <option value="snacks">Snacks (4:30–6:00 PM)</option>
+            <option value="dinner">Dinner (7:30–9:30 PM)</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="header-actions">
+        <button id="openTourBtn" type="button" class="btn btn-guide">
+          <span class="btn-icon" aria-hidden="true">?</span>
+          Beginner Guide
+        </button>
+        <button id="simulateToggleBtn" type="button" class="btn btn-ghost" aria-pressed="false">
+          Live Sim: Off
+        </button>
+        <button id="resetDemoBtn" type="button" class="btn btn-ghost">
+          Reset Demo
+        </button>
+        <button id="profileBtn" type="button" class="btn btn-profile">
+          <span class="profile-avatar" aria-hidden="true">🎓</span>
+          <span id="profileBtnText">Set Student ID</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <!-- First-Time Beginner Quick-Start Checklist -->
+    <section id="beginnerChecklist" class="checklist-banner" aria-label="First-Time Beginner Checklist">
+      <div class="checklist-header">
+        <div class="checklist-title-group">
+          <span class="checklist-pill">First-Time Guide</span>
+          <h2>New to MessMate? Follow these 3 quick steps:</h2>
+        </div>
+        <button id="dismissChecklistBtn" type="button" class="icon-close-btn" aria-label="Dismiss beginner checklist">✕</button>
+      </div>
+      <div class="checklist-steps">
+        <button id="checkStepProfile" type="button" class="checklist-step">
+          <span class="step-check" aria-hidden="true">1</span>
+          <span class="step-label">1. Set your Student Name &amp; Roll No.</span>
+        </button>
+        <button id="checkStepOccupy" type="button" class="checklist-step">
+          <span class="step-check" aria-hidden="true">2</span>
+          <span class="step-label">2. Click any green seat to occupy it</span>
+        </button>
+        <button id="checkStepLeave" type="button" class="checklist-step">
+          <span class="step-check" aria-hidden="true">3</span>
+          <span class="step-label">3. Click &ldquo;Leave Seat&rdquo; when done to free it for others</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Sticky "Your Active Seat" Status Banner -->
+    <section id="mySeatBanner" class="my-seat-banner" aria-live="polite">
+      <div id="notSeatedView" class="not-seated-view">
+        <div class="banner-info">
+          <span class="banner-emoji" aria-hidden="true">🪑</span>
+          <div>
+            <strong>Not seated yet.</strong>
+            <span>You haven't occupied a seat yet. Tap any green chair on the floor plan or auto-pick one:</span>
+          </div>
+        </div>
+        <button id="quickAssignBtn" type="button" class="btn btn-primary">
+          Quick-Assign Nearest Vacant Seat
+        </button>
+      </div>
+
+      <div id="activeSeatedView" class="active-seated-view" hidden>
+        <div class="seated-details">
+          <span class="seated-eyebrow">YOU ARE CURRENTLY SEATED AT</span>
+          <div class="seated-main-row">
+            <h2 id="mySeatTitle" class="seated-title">Table T1 • Seat S1</h2>
+            <span id="mySeatStudentTag" class="student-tag">Student</span>
+          </div>
+          <div class="seated-meta-row">
+            <span id="mySeatTimer" class="seated-timer">Seated 00m 00s • ~25m remaining</span>
+            <span id="switchModeNotice" class="switch-notice" hidden>
+              Switch Mode Active — Click any green vacant seat on the map to move!
+            </span>
+          </div>
+        </div>
+        <div class="seated-actions">
+          <button id="locateMySeatBtn" type="button" class="btn btn-light-outline">
+            Locate on Map
+          </button>
+          <button id="switchSeatBtn" type="button" class="btn btn-light-outline" aria-pressed="false">
+            Switch Seat
+          </button>
+          <button id="leaveMySeatBtn" type="button" class="btn btn-leave">
+            Leave Seat (Mark Vacant)
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- KPI Summary Cards -->
+    <section class="stats-grid" aria-label="Mess Seat Statistics">
+      <article class="stat-card stat-vacant">
+        <span class="stat-label">Vacant Seats</span>
+        <strong id="statVacantCount" class="stat-value">0</strong>
+        <span id="statVacantSub" class="stat-sub">Available right now</span>
+      </article>
+
+      <article class="stat-card stat-occupied">
+        <span class="stat-label">Occupied Seats</span>
+        <strong id="statOccupiedCount" class="stat-value">0</strong>
+        <span id="statTotalSub" class="stat-sub">Out of 66 total seats</span>
+      </article>
+
+      <article class="stat-card stat-crowd">
+        <span class="stat-label">Crowd &amp; Rush Level</span>
+        <div class="crowd-top-row">
+          <strong id="statCrowdLabel" class="stat-value-sm">Low Rush</strong>
+          <span id="statWaitEst" class="wait-est">No wait</span>
+        </div>
+        <div class="crowd-bar-track" aria-hidden="true">
+          <div id="statCrowdBar" class="crowd-bar-fill"></div>
+        </div>
+      </article>
+
+      <article class="stat-card stat-groups">
+        <span class="stat-label">Friend-Group Tables</span>
+        <strong id="statGroupTables" class="stat-value">0</strong>
+        <span class="stat-sub">Tables with 3+ vacant seats</span>
+      </article>
+    </section>
+
+    <!-- Main Workspace Grid -->
+    <div class="workspace-grid">
+      <!-- Left Column: Interactive Floor Plan -->
+      <section class="floorplan-panel card" aria-label="Dining Hall Seating Arrangement">
+        <div class="panel-header">
+          <div>
+            <h2>Dining Hall Seating Arrangement</h2>
+            <p class="panel-subtitle">Click any green seat to occupy it, or click your blue seat when leaving.</p>
+          </div>
+        </div>
+
+        <!-- Toolbar -->
+        <div class="floorplan-toolbar">
+          <div id="zoneTabs" class="zone-tabs" role="tablist" aria-label="Dining Zones">
+            <button type="button" class="zone-tab active" data-zone="all" role="tab" aria-selected="true">All Zones</button>
+            <button type="button" class="zone-tab" data-zone="A" role="tab" aria-selected="false">Zone A: Main</button>
+            <button type="button" class="zone-tab" data-zone="B" role="tab" aria-selected="false">Zone B: Quick-Bite</button>
+            <button type="button" class="zone-tab" data-zone="C" role="tab" aria-selected="false">Zone C: Window</button>
+          </div>
+
+          <div class="filter-controls">
+            <label class="sr-only" for="availabilityFilter">Filter seats</label>
+            <select id="availabilityFilter" class="filter-select">
+              <option value="all">Show All Tables</option>
+              <option value="vacant">Has Vacant Seats</option>
+              <option value="just-vacated">Just Vacated!</option>
+              <option value="group-2">2+ Seats Together</option>
+              <option value="group-4">4+ Seats Together</option>
+            </select>
+
+            <div class="search-box">
+              <label class="sr-only" for="seatSearchInput">Search seat or friend</label>
+              <input id="seatSearchInput" type="search" placeholder="Search seat (T2-S1) or friend's name...">
+              <button id="clearSearchBtn" type="button" class="clear-search-btn" aria-label="Clear search" hidden>✕</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Color Legend -->
+        <div class="seat-legend" aria-label="Seat Status Legend">
+          <span class="legend-item"><span class="legend-swatch swatch-vacant"></span> Vacant (Click to Sit)</span>
+          <span class="legend-item"><span class="legend-swatch swatch-mine"></span> Your Occupied Seat</span>
+          <span class="legend-item"><span class="legend-swatch swatch-occupied"></span> Occupied by Student</span>
+          <span class="legend-item"><span class="legend-swatch swatch-just-vacated"></span> Just Vacated!</span>
+        </div>
+
+        <!-- Mess Hall Landmarks -->
+        <div class="hall-landmarks" aria-label="Mess Hall Orientation Landmarks">
+          <div class="landmark-pill">🚪 Mess Entrance</div>
+          <div class="landmark-pill">🍛 Food &amp; Buffet Counter</div>
+          <div class="landmark-pill">🚰 Handwash &amp; Water</div>
+          <div class="landmark-pill">🍽️ Plate Drop &amp; Exit</div>
+        </div>
+
+        <!-- Dynamic Floor Plan -->
+        <div id="seatingMap" class="seating-map"></div>
+
+        <!-- Empty Filter State -->
+        <div id="emptyFilterState" class="empty-filter-state" hidden>
+          <p>No tables match your current zone, filter, or search query.</p>
+          <button id="resetFiltersBtn" type="button" class="btn btn-primary">Reset Filters</button>
+        </div>
+      </section>
+
+      <!-- Right Sidebar: Live Activity, Menu & Waitlist -->
+      <aside class="sidebar-panel" aria-label="Live Feeds and Mess Information">
+        <!-- Live Vacancy & Activity Feed -->
+        <section class="card sidebar-card">
+          <div class="card-head">
+            <h3>Live Vacancy &amp; Activity Feed</h3>
+            <span class="mini-live-pill">Real-Time</span>
+          </div>
+          <p class="card-hint">Newly vacated seats appear here instantly with a 1-click Occupy shortcut.</p>
+          <ul id="activityFeed" class="activity-feed"></ul>
+        </section>
+
+        <!-- Today's Mess Menu -->
+        <section class="card sidebar-card">
+          <div class="card-head">
+            <h3 id="menuTitle">Lunch Menu</h3>
+            <span class="menu-tag">Today</span>
+          </div>
+          <ul id="menuItemsList" class="menu-list"></ul>
+        </section>
+
+        <!-- Peak-Hour Waitlist -->
+        <section class="card sidebar-card">
+          <div class="card-head">
+            <h3>Peak-Hour Waitlist</h3>
+            <span id="waitlistCountBadge" class="count-badge">0</span>
+          </div>
+          <p class="card-hint">Waiting for a 4-seater or peak rush? Join the queue and get alerted when seats open.</p>
+          <form id="waitlistForm" class="waitlist-form">
+            <input id="waitlistName" type="text" placeholder="Your name or group" maxlength="32" required>
+            <select id="waitlistSize" aria-label="Seats needed">
+              <option value="1">1 seat</option>
+              <option value="2">2 seats</option>
+              <option value="3">3 seats</option>
+              <option value="4">4 seats</option>
+            </select>
+            <button type="submit" class="btn btn-primary btn-sm">Join</button>
+          </form>
+          <ul id="waitlistList" class="waitlist-list"></ul>
+        </section>
+      </aside>
+    </div>
+
+    <!-- Beginner FAQ & Mess Etiquette -->
+    <section id="beginnerFaq" class="faq-section card" aria-label="Beginner Guide and Mess Etiquette">
+      <h2>Beginner FAQ &amp; Mess Etiquette</h2>
+      <div class="faq-grid">
+        <details open>
+          <summary>How do I occupy a seat for the first time?</summary>
+          <p>Look for any <strong>green chair</strong> on the floor plan (or click <strong>Quick-Assign Nearest Vacant Seat</strong>). Enter your Name and Roll Number once, pick how long you plan to eat, and tap <strong>Confirm &amp; Occupy Seat</strong>. Your chair turns <strong>blue</strong> so everyone knows it is taken.</p>
+        </details>
+        <details>
+          <summary>What happens when I finish eating and leave?</summary>
+          <p>Click the bright <strong>Leave Seat (Mark Vacant)</strong> button in the top blue banner—or click your blue seat directly. Your seat immediately turns <strong>green with a pulsing &ldquo;FREE!&rdquo; glow</strong> and appears at the top of the Live Vacancy Feed so waiting students can claim it right away.</p>
+        </details>
+        <details>
+          <summary>How do my friends and I sit together?</summary>
+          <p>Use the filter dropdown above the map and choose <strong>2+ Seats Together</strong> or <strong>4+ Seats Together</strong>. You can also type a friend's name into the search box to highlight which table they are sitting at.</p>
+        </details>
+        <details>
+          <summary>What if someone forgets to mark their seat vacant?</summary>
+          <p>Every check-in includes an estimated dining duration (15–40 mins). If a seat stays occupied more than <strong>45 minutes past its expected end time</strong>, MessMate automatically releases it as vacant so stale seats never block hungry students.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <!-- Beginner Onboarding Tour Modal -->
+  <dialog id="tourModal" class="modal-dialog tour-dialog" aria-labelledby="tourTitle">
+    <div class="modal-surface">
+      <div class="modal-header">
+        <span id="tourStepBadge" class="tour-step-badge">Step 1 of 4</span>
+        <button id="tourSkipBtn" type="button" class="btn-text">Skip Guide</button>
+      </div>
+      <div id="tourIllustration" class="tour-illustration" aria-hidden="true">🎓</div>
+      <h2 id="tourTitle" class="modal-title">Welcome to MessMate!</h2>
+      <p id="tourBody" class="tour-body"></p>
+      <div id="tourDots" class="tour-dots" aria-hidden="true"></div>
+      <div class="modal-footer tour-footer">
+        <button id="tourPrevBtn" type="button" class="btn btn-ghost">Back</button>
+        <button id="tourNextBtn" type="button" class="btn btn-primary">Next Step</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Seat Action Modal (Occupy / Leave / Watch) -->
+  <dialog id="seatActionModal" class="modal-dialog" aria-labelledby="seatModalTitle">
+    <div class="modal-surface">
+      <div class="modal-header">
+        <h2 id="seatModalTitle" class="modal-title">Seat Details</h2>
+        <button id="seatModalCloseBtn" type="button" class="icon-close-btn" aria-label="Close modal">✕</button>
+      </div>
+      <div id="seatModalBody" class="seat-modal-body"></div>
+    </div>
+  </dialog>
+
+  <!-- Student Profile & Perspective Switcher Modal -->
+  <dialog id="profileModal" class="modal-dialog" aria-labelledby="profileModalTitle">
+    <div class="modal-surface">
+      <div class="modal-header">
+        <h2 id="profileModalTitle" class="modal-title">Student Profile &amp; View</h2>
+        <button id="profileModalCloseBtn" type="button" class="icon-close-btn" aria-label="Close modal">✕</button>
+      </div>
+      <form id="profileForm" class="profile-form">
+        <div class="form-field">
+          <label for="studentNameInput">Full Name</label>
+          <input id="studentNameInput" type="text" placeholder="e.g. Aarav Sharma" maxlength="32" required>
+        </div>
+        <div class="form-row">
+          <div class="form-field">
+            <label for="studentRollInput">Roll / ID Number</label>
+            <input id="studentRollInput" type="text" placeholder="e.g. 23CS104" maxlength="16" required>
+          </div>
+          <div class="form-field">
+            <label for="studentRoomInput">Hostel Room</label>
+            <input id="studentRoomInput" type="text" placeholder="e.g. B-204" maxlength="14">
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Save Student Profile</button>
+      </form>
+
+      <div class="persona-section">
+        <h3>Quick Multi-Student Perspective Switcher</h3>
+        <p class="persona-hint">Switch perspective to see how your occupied or vacated seat appears to other students!</p>
+        <div id="personaList" class="persona-list"></div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
